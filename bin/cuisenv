@@ -1,0 +1,103 @@
+#!/bin/bash
+# Uses the Cuis of the closest .cuis-version, or dev if there is none.
+set -eo pipefail
+
+repository=https://github.com/Cuis-Smalltalk/Cuis-Smalltalk-Dev.git
+
+# Shows only the percentage and the errors of what git says in English (LC_ALL=C).
+show_progress() {
+  local message="Downloading $1..."
+
+  printf "%s" "$message"
+  while read -r -d $'\r' output; do
+    if [[ $output =~ Receiving\ objects:\ +([0-9]+%) ]]; then
+      printf "\r%s %s" "$message" "${BASH_REMATCH[1]}"
+    fi
+  done
+  echo
+  sed -nE \
+    -e "s/^fatal: .*(not our|find remote) ref (.*)/Cuis \2 does not exist/p" -e t \
+    -e "s/^fatal: could not read Username.*/It does not exist or is private/p" -e t \
+    -e "s/^(fatal|error): //p" <<<"$output"
+}
+
+if [[ ! $1 =~ ^(init|clone|update|version|exec)$ ]]; then
+  cat >&2 <<EOF
+cuisenv init [<ref>]     Give this folder its own Cuis: the latest, or a commit, tag or branch
+cuisenv clone <package>  Download a package for this project
+cuisenv update           Update the Cuis used outside projects
+cuisenv version          Show the version of Cuis used here
+cuisenv exec             Open the Cuis used here, as cuis does
+EOF
+  exit 1
+fi
+
+directory=$PWD
+until [[ $1 == init || -f $directory/.cuis-version || $directory == / ]]; do
+  directory=$(dirname "$directory")
+done
+
+if [[ $1 == init && (-n $2 || ! -f .cuis-version) ]]; then
+  ref=${2:-HEAD}
+  # It lists branches and tags, but not commits.
+  version=$(git ls-remote "$repository" "$ref" | cut -f 1)
+  version=${version:-$ref}
+  cuis=$directory/.cuis/base
+elif [[ -f $directory/.cuis-version && $1 != update ]]; then
+  version=$(cat "$directory/.cuis-version")
+  cuis=$directory/.cuis/base
+else
+  version=dev
+  cuis=~/.cuis/dev
+fi
+
+if [[ $1 == clone && $version == dev ]]; then
+  echo "There is no .cuis-version here: run cuisenv init first" >&2
+  exit 1
+fi
+
+if [[ $1 == update || $(git -C "$cuis" config cuis.version 2>/dev/null) != "$version" ]]; then
+  git init --quiet "$cuis"
+  # Keeps .cuis out of the repository of the project.
+  echo "*" > "$(dirname "$cuis")/.gitignore"
+  # With a ref, the next time git downloads only what changed.
+  LC_ALL=C git -C "$cuis" fetch --progress --depth 1 "$repository" "+${version/dev/HEAD}:refs/cuis/version" 2>&1 | show_progress "Cuis ${version:0:7}" >&2
+  git -C "$cuis" checkout --quiet --force FETCH_HEAD
+  git -C "$cuis" clean --quiet -ffdx
+  git -C "$cuis" config cuis.version "$version"
+fi
+
+case $1 in
+  init)
+    echo "$version" > .cuis-version
+    ;;
+  clone)
+    case $2 in
+      *:*) package=$2 ;;
+      */*) package=https://github.com/$2 ;;
+      *) package=https://github.com/Cuis-Smalltalk/$2 ;;
+    esac
+    name=$(basename "$package" .git)
+    # GitHub asks for a password when a repository does not exist.
+    if ! GIT_TERMINAL_PROMPT=0 LC_ALL=C git clone --progress --depth 1 "$package" "$directory/.cuis/$name" 2>&1 | show_progress "$name" >&2; then
+      echo "Could not clone $package" >&2
+      exit 1
+    fi
+    ;;
+  update)
+    [[ ! -f $directory/.cuis-version ]] || echo "This folder still uses $(head -c 7 "$directory/.cuis-version") (.cuis-version)"
+    ;;
+  version)
+    basename "$cuis"/CuisImage/Cuis?.*-????.image .image
+    ;;
+  exec)
+    shift
+    if [[ $(uname) == Darwin ]]; then
+      # Lets Cuis find the libraries installed with Homebrew.
+      export DYLD_LIBRARY_PATH=$(brew --prefix)/lib
+      exec "$cuis/CuisVM.app/Contents/MacOS/Squeak" "$cuis"/CuisImage/Cuis?.*-????.image -u "$@"
+    else
+      exec "$cuis/RunCuisOnLinux.sh" "$cuis"/CuisImage/Cuis?.*-????.image "$@"
+    fi
+    ;;
+esac
