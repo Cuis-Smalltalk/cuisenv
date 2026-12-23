@@ -51,10 +51,10 @@ cuisenv update
 
 Do not keep your work in `~/.cuis/dev`: updating discards any change there.
 
-## Tests
+## Contributing
 
-They use [Bats](https://github.com/bats-core/bats-core) and download Cuis from GitHub:
-
-```sh
-bats test
-```
+1. Fork and clone this repository.
+2. In your clone, run `export PATH="$PWD/bin:$PATH"`. That terminal now uses your `cuisenv`, not the installed one.
+3. Change `bin/cuisenv` and try it.
+4. Run the tests with `bats test`. To install Bats: `brew install bash bats-core`.
+5. Open a pull request. The tests run there too.
