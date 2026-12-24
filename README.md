@@ -29,7 +29,7 @@ To change the version, run `cuisenv init` with another one. It replaces `.cuis/b
 
 `cuis` works from any folder of the project. Cuis creates `NewPackages`, `UserChanges` and its other folders next to `.cuis-version`.
 
-`cuisenv version` shows the version of Cuis used in a folder.
+`cuisenv version` shows the version of Cuis used in a folder. `cuisenv --version` shows the version of `cuisenv`.
 
 ## Packages
 

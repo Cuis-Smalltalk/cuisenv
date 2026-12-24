@@ -22,6 +22,11 @@ show_progress() {
     -e "s/^(fatal|error): //p" <<<"$output"
 }
 
+if [[ $1 == --version ]]; then
+  echo "cuisenv 0.0.1"
+  exit
+fi
+
 if [[ ! $1 =~ ^(init|clone|update|version|exec)$ ]]; then
   cat >&2 <<EOF
 cuisenv init [<ref>]     Give this folder its own Cuis: the latest, or a commit, tag or branch
@@ -29,6 +34,7 @@ cuisenv clone <package>  Download a package for this project
 cuisenv update           Update the Cuis used outside projects
 cuisenv version          Show the version of Cuis used here
 cuisenv exec             Open the Cuis used here, as cuis does
+cuisenv --version        Show the version of cuisenv
 EOF
   exit 1
 fi

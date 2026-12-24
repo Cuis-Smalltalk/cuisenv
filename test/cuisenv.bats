@@ -34,6 +34,13 @@ commit_of() {
   [[ $output == *"cuisenv init"*"cuisenv clone"*"cuisenv update"*"cuisenv version"*"cuisenv exec"* ]]
 }
 
+@test "--version shows the version of cuisenv" {
+  run cuisenv --version
+
+  [[ $status -eq 0 ]]
+  [[ $output =~ ^cuisenv\ [0-9]+\.[0-9]+\.[0-9]+$ ]]
+}
+
 @test "init gives the project the latest Cuis" {
   cuisenv init
 
