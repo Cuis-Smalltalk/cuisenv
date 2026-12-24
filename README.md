@@ -27,6 +27,8 @@ It downloads Cuis to `.cuis/base` and writes its commit in `.cuis-version`. Comm
 
 To change the version, run `cuisenv init` with another one. It replaces `.cuis/base` and discards any change there.
 
+`cuis` works from any folder of the project. Cuis creates `NewPackages`, `UserChanges` and its other folders next to `.cuis-version`.
+
 `cuisenv version` shows the version of Cuis used in a folder.
 
 ## Packages
@@ -43,13 +45,15 @@ Whoever clones the project has to download its packages too.
 
 ## Without a project
 
-Outside a project, `cuis` opens the Cuis in `~/.cuis/dev`. To update it to the latest one:
+Outside a project, `cuis` opens the Cuis in `~/.cuis/base`. To update it to the latest one:
 
 ```sh
 cuisenv update
 ```
 
-Do not keep your work in `~/.cuis/dev`: updating discards any change there.
+Do not keep your work in `~/.cuis/base`: updating discards any change there. Cuis creates `NewPackages`, `UserChanges` and its other folders in your home.
+
+To use a fixed version instead, run `cuisenv init` in your home.
 
 ## Contributing
 

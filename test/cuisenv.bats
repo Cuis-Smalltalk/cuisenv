@@ -17,10 +17,10 @@ enter_project_with_cuis_7_7() {
   cd project
 }
 
-replace_dev_with_cuis_7_7() {
+replace_the_cuis_of_the_home_with_7_7() {
   cuisenv update
-  git -C ~/.cuis/dev fetch --depth 1 "$REPOSITORY" "$CUIS_7_7"
-  git -C ~/.cuis/dev checkout FETCH_HEAD
+  git -C ~/.cuis/base fetch --depth 1 "$REPOSITORY" "$CUIS_7_7"
+  git -C ~/.cuis/base checkout FETCH_HEAD
 }
 
 commit_of() {
@@ -105,7 +105,7 @@ commit_of() {
   run cuisenv exec -s "$BATS_TEST_DIRNAME/PrintVersion.st"
 
   [[ $output == *"Hello from Cuis"* ]]
-  [[ $(commit_of ~/.cuis/dev) == "$LATEST" ]]
+  [[ $(commit_of ~/.cuis/base) == "$LATEST" ]]
 }
 
 @test "exec opens the version of the project" {
@@ -116,19 +116,60 @@ commit_of() {
   [[ $output == *"Hello from Cuis7.7"* ]]
 }
 
-@test "update replaces an old dev with the latest one" {
-  replace_dev_with_cuis_7_7
-  echo change >> ~/.cuis/dev/README.md
-  touch ~/.cuis/dev/CuisImage/Cuis-mine.image
+@test "in a folder of the project, Cuis creates its folders in the project" {
+  enter_project_with_cuis_7_7
+  mkdir src
+  cd src
+  cp "$BATS_TEST_DIRNAME/PrintVersion.st" .
+
+  run cuisenv exec -s PrintVersion.st
+
+  [[ $output == *"Hello from Cuis7.7"* ]]
+  [[ -d ../UserChanges ]]
+  [[ ! -e UserChanges ]]
+}
+
+@test "outside a project, Cuis creates its folders in the home" {
+  run cuisenv exec -s "$BATS_TEST_DIRNAME/PrintVersion.st"
+
+  [[ -d ~/UserChanges ]]
+  [[ ! -e UserChanges ]]
+}
+
+@test "the .cuis-version of the home is used outside a project" {
+  enter_project_with_cuis_7_7
+  export HOME=$PWD
+  cd ..
+
+  run cuisenv version
+
+  [[ $output == Cuis7.7-7976 ]]
+}
+
+@test "update replaces the Cuis of the home with the latest one" {
+  replace_the_cuis_of_the_home_with_7_7
+  echo change >> ~/.cuis/base/README.md
+  touch ~/.cuis/base/CuisImage/Cuis-mine.image
 
   cuisenv update
 
-  [[ $(commit_of ~/.cuis/dev) == "$LATEST" ]]
-  [[ -z $(git -C ~/.cuis/dev status --porcelain --ignored) ]]
+  [[ $(commit_of ~/.cuis/base) == "$LATEST" ]]
+  [[ -z $(git -C ~/.cuis/base status --porcelain --ignored) ]]
 }
 
-@test "only update changes dev" {
-  replace_dev_with_cuis_7_7
+@test "update does not change a home with a .cuis-version" {
+  enter_project_with_cuis_7_7
+  export HOME=$PWD
+
+  run cuisenv update
+
+  [[ $status -eq 1 ]]
+  [[ $output == "Your home uses 631c69c (.cuis-version): to change it, run cuisenv init <ref> there" ]]
+  [[ $(commit_of ~/.cuis/base) == "$CUIS_7_7" ]]
+}
+
+@test "only update changes the Cuis of the home" {
+  replace_the_cuis_of_the_home_with_7_7
 
   run cuisenv version
 
