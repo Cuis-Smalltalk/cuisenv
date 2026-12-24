@@ -69,3 +69,5 @@ To use a fixed version instead, run `cuisenv use` in your home.
 3. Change `bin/cuisenv` and try it.
 4. Run the tests with `bats test`. To install Bats: `brew install bash bats-core`.
 5. Open a pull request.
+
+Commits must follow [Conventional Commits](https://www.conventionalcommits.org) to make it easier to infer the next [semantic version](https://semver.org).
