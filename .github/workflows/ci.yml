@@ -7,14 +7,21 @@ jobs:
   test:
     strategy:
       matrix:
-        os: [ubuntu-latest, ubuntu-26.04-arm, macos-latest]
+        os: [ubuntu-latest, ubuntu-26.04-arm, macos-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v7
       - uses: Homebrew/actions/setup-homebrew@1f8e202ffddf94def7f42f6fa3a482e821489f9c # 2026.07.10.1
+        if: runner.os != 'Windows'
       # With the bash of macOS, Bats only checks the last assertion of each test.
       - run: brew install bash bats-core
+        if: runner.os != 'Windows'
+      - run: npm install --global bats
+        if: runner.os == 'Windows'
 
       - name: Start a virtual display
         if: runner.os == 'Linux'

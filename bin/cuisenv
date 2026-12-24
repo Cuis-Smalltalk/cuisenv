@@ -111,6 +111,8 @@ case $1 in
       # Lets Cuis find the libraries installed with Homebrew.
       export DYLD_LIBRARY_PATH=$(brew --prefix)/lib
       exec "$cuis/CuisVM.app/Contents/MacOS/Squeak" "$cuis"/CuisImage/Cuis?.*-????.image -u -ud "$directory" "$@"
+    elif [[ $(uname) == MINGW64_NT-* ]]; then
+      exec "$cuis/CuisVM.app/Contents/Windows-x86_64/Squeak.exe" "$cuis"/CuisImage/Cuis?.*-????.image -u -ud "$directory" "$@"
     else
       exec "$cuis/RunCuisOnLinux.sh" "$cuis"/CuisImage/Cuis?.*-????.image -ud "$directory" "$@"
     fi
