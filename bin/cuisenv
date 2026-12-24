@@ -1,6 +1,6 @@
 #!/bin/bash
 # Uses the Cuis of the closest .cuis-version: here, in a parent folder or in the home.
-# If there is none, uses the one in the home, which only changes with update.
+# If there is none, uses the global Cuis, which only changes with update.
 set -eo pipefail
 
 repository=https://github.com/Cuis-Smalltalk/Cuis-Smalltalk-Dev.git
@@ -27,30 +27,41 @@ if [[ $1 == --version ]]; then
   exit
 fi
 
-if [[ ! $1 =~ ^(init|clone|update|version|exec)$ ]]; then
+if [[ ! $1 =~ ^(init|use|clone|update|version|exec)$ || ($1 == init && -z $2) ]]; then
   cat >&2 <<EOF
-cuisenv init [<ref>]     Give this folder its own Cuis: the latest, or a commit, tag or branch
-cuisenv clone <package>  Download a package for this project
-cuisenv update           Update the Cuis used outside projects
-cuisenv version          Show the version of Cuis used here
-cuisenv exec             Open the Cuis used here, as cuis does
-cuisenv --version        Show the version of cuisenv
+cuisenv init <folder> [<ref>]  Create the folder of a project with its own Cuis: the latest, or a commit, tag or branch
+cuisenv use [<ref>]            Give this folder its own Cuis
+cuisenv clone <package>        Download a package for this project
+cuisenv update                 Update the Cuis used outside projects
+cuisenv version                Show the version of Cuis used here
+cuisenv exec                   Open the Cuis used here, as cuis does
+cuisenv --version              Show the version of cuisenv
 EOF
   exit 1
 fi
 
+if [[ $1 == init ]]; then
+  if [[ -e $2 ]]; then
+    echo "$2 already exists: to give it Cuis, run cuisenv use there" >&2
+    exit 1
+  fi
+  mkdir -p "$2"
+  cd "$2"
+  set -- use "$3"
+fi
+
 directory=$PWD
-until [[ $1 == init || -f $directory/.cuis-version || $directory == / ]]; do
+until [[ -f $directory/.cuis-version || $directory == / ]]; do
   directory=$(dirname "$directory")
 done
-[[ $1 == init || -f $directory/.cuis-version ]] || directory=~
+[[ -f $directory/.cuis-version ]] || directory=~
 
-if [[ $1 == init && (-n $2 || ! -f .cuis-version) ]]; then
+if [[ $1 == use && (-n $2 || ! -f .cuis-version) ]]; then
   ref=${2:-HEAD}
   # It lists branches and tags, but not commits.
   version=$(git ls-remote "$repository" "$ref" | cut -f 1)
   version=${version:-$ref}
-  cuis=$directory/.cuis/base
+  cuis=.cuis/base
 elif [[ -f $directory/.cuis-version && $1 != update ]]; then
   version=$(cat "$directory/.cuis-version")
   cuis=$directory/.cuis/base
@@ -60,12 +71,12 @@ else
 fi
 
 if [[ $1 == clone && $version == HEAD ]]; then
-  echo "There is no .cuis-version here: run cuisenv init first" >&2
+  echo "There is no .cuis-version here: run cuisenv use first" >&2
   exit 1
 fi
 
 if [[ $1 == update && -f ~/.cuis-version ]]; then
-  echo "Your home uses $(head -c 7 ~/.cuis-version) (.cuis-version): to change it, run cuisenv init <ref> there" >&2
+  echo "Your home uses $(head -c 7 ~/.cuis-version) (.cuis-version): to change it, run cuisenv use <ref> there" >&2
   exit 1
 fi
 
@@ -82,7 +93,7 @@ if [[ $1 == update || $(git -C "$cuis" config cuis.version 2>/dev/null) != "$ver
 fi
 
 case $1 in
-  init)
+  use)
     echo "$version" > .cuis-version
     ;;
   clone)

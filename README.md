@@ -16,16 +16,23 @@ cuis
 
 ## Projects
 
-In the folder of the project:
+To start a project:
 
 ```sh
-cuisenv init                  # the latest Cuis
-cuisenv init BaseForCuis7.10  # a commit, tag or branch of Cuis-Smalltalk-Dev
+cuisenv init my-app                  # the latest Cuis
+cuisenv init my-app BaseForCuis7.10  # a commit, tag or branch of Cuis-Smalltalk-Dev
 ```
 
-It downloads Cuis to `.cuis/base` and writes its commit in `.cuis-version`. Commit `.cuis-version`: whoever clones the project gets the same Cuis by running `cuis`.
+In the folder of a project that already exists:
 
-To change the version, run `cuisenv init` with another one. It discards any change in `.cuis/base`.
+```sh
+cuisenv use
+cuisenv use BaseForCuis7.10
+```
+
+Both download Cuis to `.cuis/base` and write its commit in `.cuis-version`. Commit `.cuis-version`: whoever clones the project gets the same Cuis by running `cuis`.
+
+To change the version, run `cuisenv use` with another one. It discards any change in `.cuis/base`.
 
 `cuis` works from any folder of the project. Cuis creates `NewPackages`, `UserChanges` and its other folders next to `.cuis-version`.
 
@@ -53,7 +60,7 @@ cuisenv update
 
 Do not keep your work in `~/.cuis/base`: updating discards any change there. Cuis creates `NewPackages`, `UserChanges` and its other folders in your home.
 
-To use a fixed version instead, run `cuisenv init` in your home.
+To use a fixed version instead, run `cuisenv use` in your home.
 
 ## Contributing
 
