@@ -33,3 +33,16 @@ command_of() {
 
   [[ $output == *"Hello from Cuis7.7"* ]]
 }
+
+@test "passes the options in VMOPT to the VM" {
+  # The project uses Cuis 7.7 and VMOPT is "-stackpages 100 -eden 8m".
+  # A script that prints the version of Cuis and the options its VM received is run with the cuis command.
+  # It prints Cuis 7.7 and, as separate options, -stackpages, 100, -eden and 8m.
+  echo "$CUIS_7_7" > .cuis-version
+  export VMOPT="-stackpages 100 -eden 8m"
+
+  run cuis -s "$BATS_TEST_DIRNAME/PrintVMOptions.st"
+
+  [[ $output == *"Hello from Cuis7.7"* ]]
+  [[ $output == *"<-stackpages><100><-eden><8m>"* ]]
+}

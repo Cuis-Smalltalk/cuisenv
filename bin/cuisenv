@@ -118,14 +118,15 @@ case $1 in
   exec)
     shift
     # -ud is where Cuis creates NewPackages, UserChanges and its other folders.
+    # VMOPT goes without quotes so that the VM receives each option separately.
     if [[ $(uname) == Darwin ]]; then
       # Lets Cuis find the libraries installed with Homebrew.
       export DYLD_LIBRARY_PATH=$(brew --prefix)/lib
-      exec "$cuis/CuisVM.app/Contents/MacOS/Squeak" "$cuis"/CuisImage/Cuis?.*-????.image -u -ud "$directory" "$@"
+      exec "$cuis/CuisVM.app/Contents/MacOS/Squeak" $VMOPT "$cuis"/CuisImage/Cuis?.*-????.image -u -ud "$directory" "$@"
     elif [[ $(uname) == MINGW64_NT-* ]]; then
-      exec "$cuis/CuisVM.app/Contents/Windows-x86_64/Squeak.exe" "$cuis"/CuisImage/Cuis?.*-????.image -u -ud "$directory" "$@"
+      exec "$cuis/CuisVM.app/Contents/Windows-x86_64/Squeak.exe" $VMOPT "$cuis"/CuisImage/Cuis?.*-????.image -u -ud "$directory" "$@"
     else
-      exec "$cuis/RunCuisOnLinux.sh" "$cuis"/CuisImage/Cuis?.*-????.image -ud "$directory" "$@"
+      exec "$cuis/RunCuisOnLinux.sh" $VMOPT "$cuis"/CuisImage/Cuis?.*-????.image -ud "$directory" "$@"
     fi
     ;;
 esac

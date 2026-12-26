@@ -70,6 +70,14 @@ Do not keep your work in `~/.cuis/base`: updating discards any change there. Cui
 
 To use a fixed version instead, run `cuisenv use` in your home.
 
+## Options for the VM
+
+`cuis` passes the options in `VMOPT` to the VM. To run a script without opening a window:
+
+```sh
+VMOPT="-headless" cuis -s RunTests.st
+```
+
 ## Contributing
 
 1. Fork and clone this repository.
