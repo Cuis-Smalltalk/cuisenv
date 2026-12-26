@@ -4,8 +4,16 @@
 
 Manage your app's [Cuis](https://cuis.st) environment.
 
+On macOS and Linux, with [Homebrew](https://brew.sh):
+
 ```sh
 brew install cuis-smalltalk/tap/cuisenv
+```
+
+On Windows, with [Chocolatey](https://chocolatey.org):
+
+```powershell
+choco install cuisenv
 ```
 
 To open Cuis:
