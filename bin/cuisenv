@@ -23,7 +23,7 @@ show_progress() {
 }
 
 if [[ $1 == --version ]]; then
-  echo "cuisenv 0.1.0"
+  echo "cuisenv 0.2.0"
   exit
 fi
 
