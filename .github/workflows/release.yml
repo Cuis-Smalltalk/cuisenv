@@ -1,0 +1,32 @@
+name: Release
+on: workflow_dispatch
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - name: Check that CI passed on this commit
+        run: |
+          PASSED=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --commit "$GITHUB_SHA" --status success --json databaseId --jq length)
+          [[ "$PASSED" -gt 0 ]] || { echo "::error::CI has not passed on $GITHUB_SHA"; exit 1; }
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: fregante/setup-git-user@v2
+
+      - uses: cperezabo/setup-git-mkver@v1
+
+      - name: Commit and tag the next version
+        run: |
+          VERSION=$(git mkver next)
+          git mkver patch
+          git commit --all --message "chore: version $VERSION"
+          git mkver tag
+          git push --atomic origin main "v$VERSION"
