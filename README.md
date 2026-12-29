@@ -16,9 +16,11 @@ On Windows, with [Chocolatey](https://chocolatey.org):
 choco install cuisenv
 ```
 
-To open Cuis:
+To start a project and open its Cuis:
 
 ```sh
+cuisenv init my-app
+cd my-app
 cuis
 ```
 
@@ -57,18 +59,6 @@ cuisenv clone https://example.com/OSProcess.git
 ```
 
 Whoever clones the project has to download its packages too.
-
-## Without a project
-
-Outside a project, `cuis` opens the Cuis in `~/.cuis/base`. To update it:
-
-```sh
-cuisenv update
-```
-
-Do not keep your work in `~/.cuis/base`: updating discards any change there. Cuis creates `NewPackages`, `UserChanges` and its other folders in your home.
-
-To use a fixed version instead, run `cuisenv use` in your home.
 
 ## Options for the VM
 

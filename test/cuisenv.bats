@@ -17,23 +17,17 @@ enter_project_with_cuis_7_7() {
   cd project
 }
 
-replace_the_global_cuis_with_7_7() {
-  cuisenv update
-  git -C ~/.cuis/base fetch --depth 1 "$REPOSITORY" "$CUIS_7_7"
-  git -C ~/.cuis/base checkout FETCH_HEAD
-}
-
 commit_of() {
   git -C "$1" rev-parse HEAD
 }
 
 @test "without a command shows its commands" {
   # `cuisenv` is run without a command.
-  # It fails and lists `init`, `use`, `clone`, `update`, `version` and `exec`.
+  # It fails and lists `init`, `use`, `clone`, `version` and `exec`.
   run cuisenv
 
   [[ $status -eq 1 ]]
-  [[ $output == *"cuisenv init"*"cuisenv use"*"cuisenv clone"*"cuisenv update"*"cuisenv version"*"cuisenv exec"* ]]
+  [[ $output == *"cuisenv init"*"cuisenv use"*"cuisenv clone"*"cuisenv version"*"cuisenv exec"* ]]
 }
 
 @test "'--version' shows the version of 'cuisenv'" {
@@ -168,12 +162,12 @@ commit_of() {
 
 @test "'init' without a folder shows the commands" {
   # `init` is run without a folder, in a folder without .cuis-version.
-  # It fails and lists `init`, `use`, `clone`, `update`, `version` and `exec`.
+  # It fails and lists `init`, `use`, `clone`, `version` and `exec`.
   # There is still no .cuis-version there.
   run cuisenv init
 
   [[ $status -eq 1 ]]
-  [[ $output == *"cuisenv init"*"cuisenv use"*"cuisenv clone"*"cuisenv update"*"cuisenv version"*"cuisenv exec"* ]]
+  [[ $output == *"cuisenv init"*"cuisenv use"*"cuisenv clone"*"cuisenv version"*"cuisenv exec"* ]]
   [[ ! -e .cuis-version ]]
 }
 
@@ -196,11 +190,13 @@ commit_of() {
   [[ $output == Cuis7.7-7976 ]]
 }
 
-@test "'exec' opens the latest Cuis outside a project" {
+@test "'exec' fails outside a project" {
+  # There is no .cuis-version. A script that prints the version of Cuis is run with `exec`.
+  # It fails with "There is no project here: run cuisenv init my-app, or cuisenv use in a folder that already exists".
   run cuisenv exec -s "$BATS_TEST_DIRNAME/PrintVersion.st"
 
-  [[ $output == *"Hello from Cuis"* ]]
-  [[ $(commit_of ~/.cuis/base) == "$LATEST" ]]
+  [[ $status -eq 1 ]]
+  [[ $output == "There is no project here: run cuisenv init my-app, or cuisenv use in a folder that already exists" ]]
 }
 
 @test "'exec' opens the version of the project" {
@@ -222,66 +218,6 @@ commit_of() {
   [[ $output == *"Hello from Cuis7.7"* ]]
   [[ -d ../UserChanges ]]
   [[ ! -e UserChanges ]]
-}
-
-@test "outside a project, Cuis creates its folders in the home" {
-  run cuisenv exec -s "$BATS_TEST_DIRNAME/PrintVersion.st"
-
-  [[ -d ~/UserChanges ]]
-  [[ ! -e UserChanges ]]
-}
-
-@test "the .cuis-version of the home is used outside a project" {
-  enter_project_with_cuis_7_7
-  export HOME=$PWD
-  cd ..
-
-  run cuisenv version
-
-  [[ $output == Cuis7.7-7976 ]]
-}
-
-@test "'update' replaces the global Cuis with the latest one" {
-  replace_the_global_cuis_with_7_7
-  echo change >> ~/.cuis/base/README.md
-  touch ~/.cuis/base/CuisImage/Cuis-mine.image
-
-  cuisenv update
-
-  [[ $(commit_of ~/.cuis/base) == "$LATEST" ]]
-  [[ -z $(git -C ~/.cuis/base status --porcelain --ignored) ]]
-}
-
-@test "'update' does not change the global Cuis when the home has a .cuis-version" {
-  # The home has a .cuis-version with the commit of Cuis 7.7. `update` is run there.
-  # It fails with "Your home uses 631c69c (.cuis-version): to change it, run cuisenv use <ref> there".
-  # The global Cuis is still 7.7.
-  enter_project_with_cuis_7_7
-  export HOME=$PWD
-
-  run cuisenv update
-
-  [[ $status -eq 1 ]]
-  [[ $output == "Your home uses 631c69c (.cuis-version): to change it, run cuisenv use <ref> there" ]]
-  [[ $(commit_of ~/.cuis/base) == "$CUIS_7_7" ]]
-}
-
-@test "only 'update' changes the global Cuis" {
-  replace_the_global_cuis_with_7_7
-
-  run cuisenv version
-
-  [[ $output == Cuis7.7-7976 ]]
-}
-
-@test "'update' does not change the Cuis of a project" {
-  enter_project_with_cuis_7_7
-  echo change >> .cuis/base/README.md
-
-  run cuisenv update
-
-  [[ $output == *"This folder still uses 631c69c (.cuis-version)"* ]]
-  [[ $(git -C .cuis/base status --porcelain) == " M README.md" ]]
 }
 
 @test "changing .cuis-version replaces Cuis and keeps the packages" {
@@ -379,9 +315,9 @@ commit_of() {
 
 @test "'clone' fails outside a project" {
   # There is no .cuis-version. `clone` is run with OSProcess.
-  # It fails with "There is no .cuis-version here: run cuisenv use first".
+  # It fails with "There is no project here: run cuisenv init my-app, or cuisenv use in a folder that already exists".
   run cuisenv clone OSProcess
 
   [[ $status -eq 1 ]]
-  [[ $output == "There is no .cuis-version here: run cuisenv use first" ]]
+  [[ $output == "There is no project here: run cuisenv init my-app, or cuisenv use in a folder that already exists" ]]
 }
