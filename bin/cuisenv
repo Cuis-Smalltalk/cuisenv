@@ -100,6 +100,18 @@ case $1 in
     ;;
   exec)
     shift
+    project=$directory/.cuis/project
+    # Cuis looks for packages in .cuis, and through this link in the project.
+    if [[ ! $project -ef $directory ]]; then
+      # On Windows, in a project that was moved or copied, the link still goes to the old folder.
+      rm -f "$project"
+      if [[ $(uname) == MINGW64_NT-* ]]; then
+        # Here ln -s can copy the project, and a symbolic link needs permissions that a junction does not.
+        (cd "$directory/.cuis" && cmd //c mklink //J project .. >/dev/null)
+      else
+        ln -s .. "$project"
+      fi
+    fi
     # -ud is where Cuis creates NewPackages, UserChanges and its other folders.
     # VMOPT goes without quotes so that the VM receives each option separately.
     if [[ $(uname) == Darwin ]]; then

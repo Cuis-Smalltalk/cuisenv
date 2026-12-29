@@ -220,6 +220,32 @@ commit_of() {
   [[ ! -e UserChanges ]]
 }
 
+@test "Cuis loads a package of the project" {
+  # A project uses Cuis 7.7 and has the package MyPackage.
+  # `exec` is run with the option to require MyPackage, and Cuis loads it.
+  enter_project_with_cuis_7_7
+  echo "!provides: 'MyPackage' 1 0!" > MyPackage.pck.st
+
+  run cuisenv exec -r MyPackage -d "StdIOWriteStream stdout nextPutAll: 'MyPackage loaded'. Smalltalk quit"
+
+  [[ $output == *"MyPackage loaded"* ]]
+}
+
+@test "Cuis loads a package of a project that was moved after opening it" {
+  # A project uses Cuis 7.7 and has the package MyPackage. Cuis was opened there, and then the project was moved.
+  # `exec` is run in its new folder with the option to require MyPackage, and Cuis loads it.
+  enter_project_with_cuis_7_7
+  echo "!provides: 'MyPackage' 1 0!" > MyPackage.pck.st
+  cuisenv exec -s "$BATS_TEST_DIRNAME/PrintVersion.st"
+  cd ..
+  mv project moved
+  cd moved
+
+  run cuisenv exec -r MyPackage -d "StdIOWriteStream stdout nextPutAll: 'MyPackage loaded'. Smalltalk quit"
+
+  [[ $output == *"MyPackage loaded"* ]]
+}
+
 @test "changing .cuis-version replaces Cuis and keeps the packages" {
   enter_project_with_cuis_7_7
   mkdir .cuis/MyPackage
