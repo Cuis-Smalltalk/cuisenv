@@ -34,6 +34,15 @@ command_of() {
   [[ $output == *"Hello from Cuis7.7"* ]]
 }
 
+@test "on Windows, runs from PowerShell" {
+  [[ $(uname) == MINGW64_NT-* ]] || skip
+  echo "$CUIS_7_7" > .cuis-version
+
+  run pwsh -Command "cuis -s $BATS_TEST_DIRNAME/PrintVersion.st"
+
+  [[ $output == *"Hello from Cuis7.7"* ]]
+}
+
 @test "passes the options in VMOPT to the VM" {
   # The project uses Cuis 7.7 and VMOPT is "-stackpages 100 -eden 8m".
   # A script that prints the version of Cuis and the options its VM received is run with the cuis command.

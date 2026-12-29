@@ -30,6 +30,17 @@ commit_of() {
   [[ $output == *"cuisenv init"*"cuisenv use"*"cuisenv clone"*"cuisenv version"*"cuisenv exec"* ]]
 }
 
+@test "on Windows, runs from PowerShell" {
+  # `cuisenv` is run from PowerShell without a command.
+  # It lists its commands and PowerShell receives that it failed.
+  [[ $(uname) == MINGW64_NT-* ]] || skip
+
+  run pwsh -Command 'cuisenv; exit $LASTEXITCODE'
+
+  [[ $status -eq 1 ]]
+  [[ $output == *"cuisenv init"* ]]
+}
+
 @test "'--version' shows the version of 'cuisenv'" {
   run cuisenv --version
 
