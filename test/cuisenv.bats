@@ -201,19 +201,19 @@ commit_of() {
   [[ $output == Cuis7.7-7976 ]]
 }
 
-@test "'exec' fails outside a project" {
-  # There is no .cuis-version. A script that prints the version of Cuis is run with `exec`.
+@test "'cuis' fails outside a project" {
+  # There is no .cuis-version. A script that prints the version of Cuis is run with `cuis`.
   # It fails with "There is no project here: run cuisenv init my-app, or cuisenv use in a folder that already exists".
-  run cuisenv exec -s "$BATS_TEST_DIRNAME/PrintVersion.st"
+  run cuis -s "$BATS_TEST_DIRNAME/PrintVersion.st"
 
   [[ $status -eq 1 ]]
   [[ $output == "There is no project here: run cuisenv init my-app, or cuisenv use in a folder that already exists" ]]
 }
 
-@test "'exec' opens the version of the project" {
+@test "'cuis' opens the version of the project" {
   enter_project_with_cuis_7_7
 
-  run cuisenv exec -s "$BATS_TEST_DIRNAME/PrintVersion.st"
+  run cuis -s "$BATS_TEST_DIRNAME/PrintVersion.st"
 
   [[ $output == *"Hello from Cuis7.7"* ]]
 }
@@ -224,7 +224,7 @@ commit_of() {
   cd src
   cp "$BATS_TEST_DIRNAME/PrintVersion.st" .
 
-  run cuisenv exec -s PrintVersion.st
+  run cuis -s PrintVersion.st
 
   [[ $output == *"Hello from Cuis7.7"* ]]
   [[ -d ../UserChanges ]]
@@ -233,26 +233,26 @@ commit_of() {
 
 @test "Cuis loads a package of the project" {
   # A project uses Cuis 7.7 and has the package MyPackage.
-  # `exec` is run with the option to require MyPackage, and Cuis loads it.
+  # `cuis` is run with the option to require MyPackage, and Cuis loads it.
   enter_project_with_cuis_7_7
   echo "!provides: 'MyPackage' 1 0!" > MyPackage.pck.st
 
-  run cuisenv exec -r MyPackage -d "StdIOWriteStream stdout nextPutAll: 'MyPackage loaded'. Smalltalk quit"
+  run cuis -r MyPackage -d "StdIOWriteStream stdout nextPutAll: 'MyPackage loaded'. Smalltalk quit"
 
   [[ $output == *"MyPackage loaded"* ]]
 }
 
 @test "Cuis loads a package of a project that was moved after opening it" {
   # A project uses Cuis 7.7 and has the package MyPackage. Cuis was opened there, and then the project was moved.
-  # `exec` is run in its new folder with the option to require MyPackage, and Cuis loads it.
+  # `cuis` is run in its new folder with the option to require MyPackage, and Cuis loads it.
   enter_project_with_cuis_7_7
   echo "!provides: 'MyPackage' 1 0!" > MyPackage.pck.st
-  cuisenv exec -s "$BATS_TEST_DIRNAME/PrintVersion.st"
+  cuis -s "$BATS_TEST_DIRNAME/PrintVersion.st"
   cd ..
   mv project moved
   cd moved
 
-  run cuisenv exec -r MyPackage -d "StdIOWriteStream stdout nextPutAll: 'MyPackage loaded'. Smalltalk quit"
+  run cuis -r MyPackage -d "StdIOWriteStream stdout nextPutAll: 'MyPackage loaded'. Smalltalk quit"
 
   [[ $output == *"MyPackage loaded"* ]]
 }
@@ -306,7 +306,7 @@ commit_of() {
   cd src
 
   cuisenv clone OSProcess
-  run cuisenv exec -s "$BATS_TEST_DIRNAME/LoadPackage.st"
+  run cuis -s "$BATS_TEST_DIRNAME/LoadPackage.st"
 
   [[ -d ../.cuis/OSProcess ]]
   [[ $output == *"OSProcess loaded"* ]]
