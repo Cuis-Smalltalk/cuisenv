@@ -56,7 +56,10 @@ To download a package to `.cuis`, where `Feature require:` finds it:
 cuisenv clone OSProcess                          # github.com/Cuis-Smalltalk/OSProcess
 cuisenv clone user/OSProcess
 cuisenv clone https://example.com/OSProcess.git
+cuisenv clone user/OSProcess my-branch           # a commit, tag or branch of the package
 ```
+
+If the package is already there, `cuisenv clone` replaces it and discards any change in it.
 
 Whoever clones the project has to download its packages too.
 

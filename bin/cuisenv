@@ -6,7 +6,7 @@ repository=https://github.com/Cuis-Smalltalk/Cuis-Smalltalk-Dev.git
 
 # Shows only the percentage and the errors of what git says in English (LC_ALL=C).
 show_progress() {
-  local message="Downloading $1..."
+  local message="Downloading $*..."
 
   printf "%s" "$message"
   while read -r -d $'\r' output; do
@@ -16,7 +16,7 @@ show_progress() {
   done
   echo
   sed -nE \
-    -e "s/^fatal: .*(not our|find remote) ref (.*)/Cuis \2 does not exist/p" -e t \
+    -e "s/^fatal: .*(not our|find remote) ref (.*)/$1 \2 does not exist/p" -e t \
     -e "s/^fatal: could not read Username.*/It does not exist or is private/p" -e t \
     -e "s/^(fatal|error): //p" <<<"$output"
 }
@@ -28,12 +28,12 @@ fi
 
 if [[ ! $1 =~ ^(init|use|clone|version|exec)$ || ($1 == init && -z $2) ]]; then
   cat >&2 <<EOF
-cuisenv init <folder> [<ref>]  Create the folder of a project with its own Cuis: the latest, or a commit, tag or branch
-cuisenv use [<ref>]            Give this folder its own Cuis
-cuisenv clone <package>        Download a package for this project
-cuisenv version                Show the version of Cuis used here
-cuisenv exec                   Open the Cuis used here, as cuis does
-cuisenv --version              Show the version of cuisenv
+cuisenv init <folder> [<ref>]    Create the folder of a project with its own Cuis: the latest, or a commit, tag or branch
+cuisenv use [<ref>]              Give this folder its own Cuis
+cuisenv clone <package> [<ref>]  Download a package for this project: the latest, or a commit, tag or branch
+cuisenv version                  Show the version of Cuis used here
+cuisenv exec                     Open the Cuis used here, as cuis does
+cuisenv --version                Show the version of cuisenv
 EOF
   exit 1
 fi
@@ -72,7 +72,7 @@ if [[ $(git -C "$cuis" config cuis.version 2>/dev/null) != "$version" ]]; then
   # Keeps .cuis out of the repository of the project.
   echo "*" > "$(dirname "$cuis")/.gitignore"
   # With a ref, the next time git downloads only what changed.
-  LC_ALL=C git -C "$cuis" fetch --progress --depth 1 "$repository" "+$version:refs/cuis/version" 2>&1 | show_progress "Cuis ${version:0:7}" >&2
+  LC_ALL=C git -C "$cuis" fetch --progress --depth 1 "$repository" "+$version:refs/cuis/version" 2>&1 | show_progress Cuis "${version:0:7}" >&2
   git -C "$cuis" checkout --quiet --force FETCH_HEAD
   git -C "$cuis" clean --quiet -ffdx
   git -C "$cuis" config cuis.version "$version"
@@ -89,11 +89,17 @@ case $1 in
       *) package=https://github.com/Cuis-Smalltalk/$2 ;;
     esac
     name=$(basename "$package" .git)
+    folder=$directory/.cuis/$name
+    rm -rf "$folder"
+    git init --quiet "$folder"
+    git -C "$folder" remote add origin "$package"
     # GitHub asks for a password when a repository does not exist.
-    if ! GIT_TERMINAL_PROMPT=0 LC_ALL=C git clone --progress --depth 1 "$package" "$directory/.cuis/$name" 2>&1 | show_progress "$name" >&2; then
+    if ! GIT_TERMINAL_PROMPT=0 LC_ALL=C git -C "$folder" fetch --progress --depth 1 origin "${3:-HEAD}" 2>&1 | show_progress "$name" >&2; then
+      rm -rf "$folder"
       echo "Could not clone $package" >&2
       exit 1
     fi
+    git -C "$folder" checkout --quiet FETCH_HEAD
     ;;
   version)
     basename "$cuis"/CuisImage/Cuis?.*-????.image .image

@@ -21,6 +21,25 @@ commit_of() {
   git -C "$1" rev-parse HEAD
 }
 
+# Publishes a version of a package, with that content in its README.md. Creates the package if it is missing.
+publish() {
+  local repository=$BATS_TEST_TMPDIR/$1
+
+  git init --quiet "$repository"
+  # Without a line break, because git can change it on Windows.
+  printf "%s" "$2" > "$repository/README.md"
+  git -C "$repository" add README.md
+  git -C "$repository" -c user.name=Author -c user.email=author@example.com commit --quiet --message "$2"
+}
+
+address_of() {
+  local path
+
+  # On Windows, git needs the path that starts with the drive, which only pwd -W shows.
+  path=$(cd "$BATS_TEST_TMPDIR/$1" && (pwd -W 2>/dev/null || pwd))
+  echo "file:///${path#/}"
+}
+
 @test "without a command shows its commands" {
   # `cuisenv` is run without a command.
   # It fails and lists `init`, `use`, `clone`, `version` and `exec`.
@@ -328,16 +347,73 @@ commit_of() {
   [[ $(git -C .cuis/Measures remote get-url origin) == https://github.com/Cuis-Smalltalk/Measures.git ]]
 }
 
-@test "'clone' does not touch a package that is already there" {
+@test "'clone' downloads the latest version of a package that is already there" {
+  # A project downloaded version 1 of the package Greetings, changed its README.md and added the file notes.txt. Then version 2 was published.
+  # `clone` is run again with Greetings. The project has version 2, with its README.md and without notes.txt.
   enter_project_with_cuis_7_7
-  mkdir .cuis/OSProcess
-  echo mine > .cuis/OSProcess/README.md
+  publish Greetings "version 1"
+  cuisenv clone "$(address_of Greetings)"
+  echo mine > .cuis/Greetings/README.md
+  touch .cuis/Greetings/notes.txt
+  publish Greetings "version 2"
 
-  run cuisenv clone OSProcess
+  cuisenv clone "$(address_of Greetings)"
 
-  [[ $status -eq 1 ]]
-  [[ $output == *"already exists"* ]]
-  [[ $(cat .cuis/OSProcess/README.md) == mine ]]
+  [[ $(cat .cuis/Greetings/README.md) == "version 2" ]]
+  [[ ! -e .cuis/Greetings/notes.txt ]]
+}
+
+@test "'clone' replaces a package with another of the same name from a different address" {
+  # A project downloaded the package Greetings from one address. At another address there is a different package, also called Greetings.
+  # `clone` is run with the second address. The project has the Greetings of the second address.
+  enter_project_with_cuis_7_7
+  publish first/Greetings "first"
+  publish second/Greetings "second"
+  cuisenv clone "$(address_of first/Greetings)"
+
+  cuisenv clone "$(address_of second/Greetings)"
+
+  [[ $(cat .cuis/Greetings/README.md) == "second" ]]
+}
+
+@test "'clone' with a branch downloads that branch" {
+  # The package Greetings has version 1 in its branch draft and version 2 in its default branch.
+  # `clone` is run with Greetings and draft. The project has version 1.
+  enter_project_with_cuis_7_7
+  publish Greetings "version 1"
+  git -C ../Greetings branch draft
+  publish Greetings "version 2"
+
+  cuisenv clone "$(address_of Greetings)" draft
+
+  [[ $(cat .cuis/Greetings/README.md) == "version 1" ]]
+}
+
+@test "'clone' with a tag downloads the version of that tag" {
+  # The package Greetings has version 1, with the tag v1, and then version 2.
+  # `clone` is run with Greetings and v1. The project has version 1.
+  enter_project_with_cuis_7_7
+  publish Greetings "version 1"
+  git -C ../Greetings tag v1
+  publish Greetings "version 2"
+
+  cuisenv clone "$(address_of Greetings)" v1
+
+  [[ $(cat .cuis/Greetings/README.md) == "version 1" ]]
+}
+
+@test "'clone' with a commit downloads the version of that commit" {
+  # The package Greetings has version 1 and then version 2, and the project downloaded version 2.
+  # `clone` is run with Greetings and the commit of version 1. The project has version 1.
+  enter_project_with_cuis_7_7
+  publish Greetings "version 1"
+  version_1=$(commit_of ../Greetings)
+  publish Greetings "version 2"
+  cuisenv clone "$(address_of Greetings)"
+
+  cuisenv clone "$(address_of Greetings)" "$version_1"
+
+  [[ $(cat .cuis/Greetings/README.md) == "version 1" ]]
 }
 
 @test "'clone' fails if the repository does not exist" {
@@ -348,6 +424,20 @@ commit_of() {
   [[ $status -eq 1 ]]
   [[ $output == *"It does not exist or is private"*"Could not clone https://github.com/Cuis-Smalltalk/NoSuchPackage" ]]
   [[ $output != *fatal* ]]
+}
+
+@test "'clone' with a version that does not exist fails and leaves no folder for the package" {
+  # The package Greetings has version 1. `clone` is run with Greetings and no-such-ref.
+  # It fails with "Greetings no-such-ref does not exist" and "Could not clone" with the address of Greetings.
+  # The project has no Greetings folder.
+  enter_project_with_cuis_7_7
+  publish Greetings "version 1"
+
+  run cuisenv clone "$(address_of Greetings)" no-such-ref
+
+  [[ $status -ne 0 ]]
+  [[ $output == *"Greetings no-such-ref does not exist"*"Could not clone $(address_of Greetings)" ]]
+  [[ ! -e .cuis/Greetings ]]
 }
 
 @test "'clone' fails outside a project" {
