@@ -44,6 +44,8 @@ Both download Cuis to `.cuis/base` and write its commit in `.cuis-version`. Comm
 
 To change the version, run `cuisenv use` with another one. It discards any change in `.cuis/base`.
 
+To discard those changes and keep the version, run `cuisenv reset`. It also deletes the images saved in `.cuis/base`, and keeps the packages.
+
 `cuis` works from any folder of the project. Cuis creates `NewPackages`, `UserChanges` and its other folders next to `.cuis-version`.
 
 `cuisenv version` shows the version of Cuis used in a folder.

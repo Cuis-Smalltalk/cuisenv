@@ -42,11 +42,11 @@ address_of() {
 
 @test "without a command shows its commands" {
   # `cuisenv` is run without a command.
-  # It fails and lists `init`, `use`, `clone`, `version` and `exec`.
+  # It fails and lists `init`, `use`, `reset`, `clone`, `version` and `exec`.
   run cuisenv
 
   [[ $status -eq 1 ]]
-  [[ $output == *"cuisenv init"*"cuisenv use"*"cuisenv clone"*"cuisenv version"*"cuisenv exec"* ]]
+  [[ $output == *"cuisenv init"*"cuisenv use"*"cuisenv reset"*"cuisenv clone"*"cuisenv version"*"cuisenv exec"* ]]
 }
 
 @test "on Windows, runs from PowerShell" {
@@ -147,6 +147,24 @@ address_of() {
   [[ $(cat ../.cuis-version) == "$CUIS_7_7" ]]
 }
 
+@test "'reset' returns Cuis to its original state and keeps the packages" {
+  # A project uses Cuis 7.7 and has the package MyPackage in .cuis. Its user committed a change to the README.md of Cuis, saved changes in its image, and also saved another image next to it, Cuis-mine.image.
+  # `reset` is run there. Cuis 7.7 is as it was downloaded, without that commit, without those changes and without Cuis-mine.image.
+  # The project still has MyPackage.
+  enter_project_with_cuis_7_7
+  mkdir .cuis/MyPackage
+  echo change >> .cuis/base/README.md
+  git -C .cuis/base -c user.name=Author -c user.email=author@example.com commit --quiet --all --message change
+  echo change >> .cuis/base/CuisImage/Cuis7.7-7976.image
+  touch .cuis/base/CuisImage/Cuis-mine.image
+
+  cuisenv reset
+
+  [[ $(commit_of .cuis/base) == "$CUIS_7_7" ]]
+  [[ -z $(git -C .cuis/base status --porcelain --ignored) ]]
+  [[ -d .cuis/MyPackage ]]
+}
+
 @test "'init' without a version creates the folder of a project with the latest Cuis" {
   # There is no folder app. `init` is run with app and without a version.
   # The folder app has the latest Cuis, and its .cuis-version has its commit.
@@ -192,12 +210,12 @@ address_of() {
 
 @test "'init' without a folder shows the commands" {
   # `init` is run without a folder, in a folder without .cuis-version.
-  # It fails and lists `init`, `use`, `clone`, `version` and `exec`.
+  # It fails and lists `init`, `use`, `reset`, `clone`, `version` and `exec`.
   # There is still no .cuis-version there.
   run cuisenv init
 
   [[ $status -eq 1 ]]
-  [[ $output == *"cuisenv init"*"cuisenv use"*"cuisenv clone"*"cuisenv version"*"cuisenv exec"* ]]
+  [[ $output == *"cuisenv init"*"cuisenv use"*"cuisenv reset"*"cuisenv clone"*"cuisenv version"*"cuisenv exec"* ]]
   [[ ! -e .cuis-version ]]
 }
 

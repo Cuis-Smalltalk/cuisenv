@@ -21,15 +21,21 @@ show_progress() {
     -e "s/^(fatal|error): //p" <<<"$output"
 }
 
+restore_cuis() {
+  git -C "$cuis" checkout --quiet --force refs/cuis/version
+  git -C "$cuis" clean --quiet -ffdx
+}
+
 if [[ $1 == --version ]]; then
   echo "cuisenv 0.5.0"
   exit
 fi
 
-if [[ ! $1 =~ ^(init|use|clone|version|exec)$ || ($1 == init && -z $2) ]]; then
+if [[ ! $1 =~ ^(init|use|reset|clone|version|exec)$ || ($1 == init && -z $2) ]]; then
   cat >&2 <<EOF
 cuisenv init <folder> [<ref>]    Create the folder of a project with its own Cuis: the latest, or a commit, tag or branch
 cuisenv use [<ref>]              Give this folder its own Cuis
+cuisenv reset                    Return the Cuis used here to its original state
 cuisenv clone <package> [<ref>]  Download a package for this project: the latest, or a commit, tag or branch
 cuisenv version                  Show the version of Cuis used here
 cuisenv exec                     Open the Cuis used here, as cuis does
@@ -73,14 +79,16 @@ if [[ $(git -C "$cuis" config cuis.version 2>/dev/null) != "$version" ]]; then
   echo "*" > "$(dirname "$cuis")/.gitignore"
   # With a ref, the next time git downloads only what changed.
   LC_ALL=C git -C "$cuis" fetch --progress --depth 1 "$repository" "+$version:refs/cuis/version" 2>&1 | show_progress Cuis "${version:0:7}" >&2
-  git -C "$cuis" checkout --quiet --force FETCH_HEAD
-  git -C "$cuis" clean --quiet -ffdx
+  restore_cuis
   git -C "$cuis" config cuis.version "$version"
 fi
 
 case $1 in
   use)
     echo "$version" > .cuis-version
+    ;;
+  reset)
+    restore_cuis
     ;;
   clone)
     case $2 in
